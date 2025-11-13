@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vibe Coding - 5.º Ano</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Fira Code", Consolas, monospace;
+      background: #050810;
+      color: #e5ffe5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app {
+      background: #050b16;
+      border: 1px solid #1aff8c;
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 800px;
+      width: 95%;
+      box-shadow: 0 0 25px rgba(0, 255, 120, 0.2);
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 24px;
+      color: #1aff8c;
+      text-align: center;
+    }
+
+    .small {
+      font-size: 12px;
+      color: #7fe0b5;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    select, button {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #1aff8c;
+      background: #02040a;
+      color: #e5ffe5;
+      margin-right: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #07111f;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .console {
+      background: #02040a;
+      border-radius: 8px;
+      padding: 16px;
+      border: 1px solid #1a8f5c;
+      min-height: 180px;
+    }
+
+    .question {
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .option-btn {
+      text-align: left;
+    }
+
+    .status-bar {
+      margin-top: 10px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .feedback {
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .correct {
+      color: #1aff8c;
+    }
+
+    .wrong {
+      color: #ff6b81;
+    }
+
+    .cursor::after {
+      content: "▌";
+      margin-left: 3px;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      50.01%, 100% { opacity: 0; }
+    }
+
+    .review-list {
+      margin-top: 10px;
+      font-size: 12px;
+      border-top: 1px solid #1a8f5c;
+      padding-top: 8px;
+    }
+
+    .review-item {
+      margin-bottom: 6px;
+    }
+
+    .review-item strong {
+      color: #1aff8c;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Vibe Coding – 5.º Ano</h1>
+    <div class="small">Modo estudo com ambiente de programação 👾</div>
+
+    <div class="top-bar">
+      <div>
+        Tema:
+        <select id="temaSelect">
+          <option value="todos">Todos</option>
+          <option value="matematica">Matemática</option>
+          <option value="ciencias">Ciências Naturais</option>
+          <option value="hgp">HGP</option>
+          <option value="portugues">Português</option>
+          <option value="ingles">Inglês</option>
+        </select>
+        <button id="startBtn">Iniciar Quiz</button>
+        <button id="retryWrongBtn" style="display:none;">Repetir só as erradas</button>
+      </div>
+      <div id="scoreInfo">
+        Linhas de código: <strong id="score">0</strong>
+      </div>
+    </div>
+
+    <div class="console">
+      <div class="question cursor" id="questionText">
+        Selecione um tema e clique em "Iniciar Quiz" para começar.
+      </div>
+      <div class="options" id="optionsContainer"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="review-list" id="reviewList"></div>
+      <div class="status-bar">
+        <div id="progress"></div>
+        <div id="level"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Banco de perguntas
+    const questions = [
+      // CIÊNCIAS
+      {
+        texto: "O que é um exoesqueleto?",
+        tema: "ciencias",
+        opcoes: [
+          "Um esqueleto interno feito de ossos",
+          "Uma proteção rígida na parte externa do corpo",
+          "Um órgão do sistema respiratório",
+          "Uma parte do cérebro"
+        ],
+        correta: 1,
+        explicacao: "Muitos artrópodes, como os insetos, têm um exoesqueleto que protege o corpo por fora."
+      },
+      {
+        texto: "Qual é o nome da esfera da Terra onde vivem os seres vivos?",
+        tema: "ciencias",
+        opcoes: ["Atmosfera", "Hidrosfera", "Geosfera", "Biosfera"],
+        correta: 3,
+        explicacao: "A biosfera inclui todos os seres vivos e as regiões onde vivem."
+      },
+      {
+        texto: "Um exemplo de animal com simetria radial é:",
+        tema: "ciencias",
+        opcoes: ["Borboleta", "Cão", "Estrela-do-mar", "Ser humano"],
+        correta: 2,
+        explicacao: "A estrela-do-mar apresenta simetria radial: o corpo organiza-se à volta de um ponto central."
+      },
+      {
+        texto: "Qual destas opções corresponde à atmosfera?",
+        tema: "ciencias",
+        opcoes: [
+          "Camada de gases que envolve a Terra",
+          "Toda a água da Terra",
+          "Parte sólida da Terra",
+          "Conjunto de seres vivos"
+        ],
+        correta: 0,
+        explicacao: "A atmosfera é a camada gasosa que envolve o planeta."
+      },
+      {
+        texto: "A hidrosfera é formada por:",
+        tema: "ciencias",
+        opcoes: [
+          "Os gases que envolvem a Terra",
+          "Toda a água da Terra",
+          "A parte sólida do planeta",
+          "A camada onde vivem os seres vivos"
+        ],
+        correta: 1,
+        explicacao: "A hidrosfera inclui oceanos, rios, lagos e águas subterrâneas."
+      },
+
+      // MATEMÁTICA
+      {
+        texto: "Qual é a fração equivalente a 1/2?",
+        tema: "matematica",
+        opcoes: ["2/4", "1/3", "3/2", "4/1"],
+        correta: 0,
+        explicacao: "Se multiplicares numerador e denominador por 2, 1/2 torna-se 2/4."
+      },
+      {
+        texto: "Na multiplicação 7 × 8, o resultado é:",
+        tema: "matematica",
+        opcoes: ["54", "56", "64", "48"],
+        correta: 1,
+        explicacao: "7 x 8 = 56."
+      },
+
+      // HGP
+      {
+        texto: "Portugal fica em que parte da Europa?",
+        tema: "hgp",
+        opcoes: ["Norte", "Sul", "Oeste", "Centro"],
+        correta: 2,
+        explicacao: "Portugal situa-se no oeste da Europa, na Península Ibérica."
+      },
+      {
+        texto: "Portugal e Espanha pertencem à:",
+        tema: "hgp",
+        opcoes: ["Península Itálica", "Península Escandinava", "Península Ibérica", "Península Balcânica"],
+        correta: 2,
+        explicacao: "A Península Ibérica é formada principalmente por Portugal e Espanha."
+      },
+
+      // PORTUGUÊS
+      {
+        texto: "Na frase 'O cão corre rápido', qual é o advérbio?",
+        tema: "portugues",
+        opcoes: ["cão", "corre", "rápido", "o"],
+        correta: 2,
+        explicacao: "Advérbios caracterizam verbos, adjetivos ou outros advérbios. Aqui, 'rápido' indica como o cão corre."
+      },
+
+      // INGLÊS – CORES
+      {
+        texto: "What colour is the sky on a sunny day?",
+        tema: "ingles",
+        opcoes: ["Red", "Blue", "Green", "Yellow"],
+        correta: 1,
+        explicacao: "Frase útil: <em>The sky is blue.</em>"
+      },
+      {
+        texto: "Which colour is a banana?",
+        tema: "ingles",
+        opcoes: ["Blue", "Yellow", "Black", "Purple"],
+        correta: 1,
+        explicacao: "Vocabulário: <em>banana – yellow</em> (banana – amarela)."
+      },
+
+      // INGLÊS – VERBO TO BE
+      {
+        texto: "Complete: 'I ___ 10 years old.'",
+        tema: "ingles",
+        opcoes: ["am", "is", "are", "be"],
+        correta: 0,
+        explicacao: "Estrutura: <em>I am ... years old.</em>"
+      },
+      {
+        texto: "Complete: 'She ___ my friend.'",
+        tema: "ingles",
+        opcoes: ["am", "is", "are", "be"],
+        correta: 1,
+        explicacao: "Estrutura: <em>She is my friend.</em>"
+      },
+      {
+        texto: "Choose the correct sentence:",
+        tema: "ingles",
+        opcoes: [
+          "They is happy.",
+          "They are happy.",
+          "They am happy.",
+          "They be happy."
+        ],
+        correta: 1,
+        explicacao: "Com <em>they</em> usamos <em>are</em>: <em>They are happy.</em>"
+      },
+
+      // INGLÊS – HAVE GOT
+      {
+        texto: "Choose the correct sentence:",
+        tema: "ingles",
+        opcoes: [
+          "She have got a cat.",
+          "She has got a cat.",
+          "She got has a cat.",
+          "She have a got cat."
+        ],
+        correta: 1,
+        explicacao: "Estrutura: <em>She has got a cat.</em>"
+      },
+      {
+        texto: "Complete: 'I ___ got two sisters.'",
+        tema: "ingles",
+        opcoes: ["has", "have", "had", "am"],
+        correta: 1,
+        explicacao: "Estrutura: <em>I have got ...</em>"
+      },
+      {
+        texto: "Complete: 'They ___ got a big house.'",
+        tema: "ingles",
+        opcoes: ["has", "have", "is", "are"],
+        correta: 1,
+        explicacao: "Estrutura: <em>They have got a big house.</em>"
+      },
+
+      // INGLÊS – THERE IS / THERE ARE
+      {
+        texto: "Complete: 'There ___ a bed in my room.'",
+        tema: "ingles",
+        opcoes: ["am", "is", "are", "be"],
+        correta: 1,
+        explicacao: "Singular: <em>There is a bed in my room.</em>"
+      },
+      {
+        texto: "Complete: 'There ___ three chairs in the kitchen.'",
+        tema: "ingles",
+        opcoes: ["is", "are", "am", "be"],
+        correta: 1,
+        explicacao: "Plural: <em>There are three chairs in the kitchen.</em>"
+      },
+
+      // INGLÊS – CASA / QUARTO
+      {
+        texto: "Which word is a piece of furniture?",
+        tema: "ingles",
+        opcoes: ["Table", "Window", "Ceiling", "Floor"],
+        correta: 0,
+        explicacao: "Vocabulário: <em>table – mesa</em>, é mobiliário."
+      },
+      {
+        texto: "Complete: 'There is a desk in my ___. '",
+        tema: "ingles",
+        opcoes: ["kitchen", "bedroom", "garden", "bathroom"],
+        correta: 1,
+        explicacao: "Frase exemplo: <em>There is a desk in my bedroom.</em>"
+      },
+
+      // INGLÊS – ESCOLA / OBJETOS
+      {
+        texto: "Which word is a school object?",
+        tema: "ingles",
+        opcoes: ["Apple", "Pencil", "Dog", "Car"],
+        correta: 1,
+        explicacao: "Vocabulário: <em>pencil – lápis</em> (objeto escolar)."
+      },
+      {
+        texto: "Complete: 'I keep my books in my ___. '",
+        tema: "ingles",
+        opcoes: ["pencil case", "backpack", "desk", "pocket"],
+        correta: 1,
+        explicacao: "Frase exemplo: <em>I keep my books in my backpack.</em>"
+      },
+
+      // INGLÊS – FAMÍLIA
+      {
+        texto: "Complete: 'My mother is my ___. '",
+        tema: "ingles",
+        opcoes: ["sister", "aunt", "cousin", "parent"],
+        correta: 3,
+        explicacao: "Vocabulário: <em>parent – pai/mãe</em>."
+      },
+      {
+        texto: "My father's father is my:",
+        tema: "ingles",
+        opcoes: ["uncle", "grandfather", "cousin", "brother"],
+        correta: 1,
+        explicacao: "<em>grandfather – avô</em>."
+      },
+
+      // INGLÊS – VOCABULÁRIO GERAL / ROTINA
+      {
+        texto: "What is the opposite of 'big'?",
+        tema: "ingles",
+        opcoes: ["Tall", "Short", "Small", "Thin"],
+        correta: 2,
+        explicacao: "Vocabulário: <em>big – grande</em>, <em>small – pequeno</em>."
+      },
+      {
+        texto: "Choose the correct order:",
+        tema: "ingles",
+        opcoes: [
+          "blue big a ball",
+          "ball a big blue",
+          "a big blue ball",
+          "a blue ball big"
+        ],
+        correta: 2,
+        explicacao: "Ordem: artigo + tamanho + cor + nome: <em>a big blue ball</em>."
+      },
+      {
+        texto: "Which word is a fruit?",
+        tema: "ingles",
+        opcoes: ["Carrot", "Potato", "Apple", "Bread"],
+        correta: 2,
+        explicacao: "Vocabulário: <em>apple – maçã</em>."
+      },
+      {
+        texto: "Complete: 'I usually ___ breakfast at 7 o'clock.'",
+        tema: "ingles",
+        opcoes: ["do", "make", "have", "eat"],
+        correta: 2,
+        explicacao: "Expressão mais usada: <em>have breakfast</em>."
+      }
+    ];
+
+    let currentQuiz = [];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+    let wrongAnswers = [];
+
+    const questionText = document.getElementById("questionText");
+    const optionsContainer = document.getElementById("optionsContainer");
+    const feedback = document.getElementById("feedback");
+    const progress = document.getElementById("progress");
+    const level = document.getElementById("level");
+    const scoreSpan = document.getElementById("score");
+    const temaSelect = document.getElementById("temaSelect");
+    const startBtn = document.getElementById("startBtn");
+    const retryWrongBtn = document.getElementById("retryWrongBtn");
+    const reviewList = document.getElementById("reviewList");
+
+    function calcularNivel(score) {
+      if (score < 50) return "Nível: Júnior Dev";
+      if (score < 150) return "Nível: Dev Intermédio";
+      return "Nível: Senior Dev";
+    }
+
+    function atualizarStatus() {
+      scoreSpan.textContent = score;
+      level.textContent = calcularNivel(score);
+      if (currentQuiz.length > 0) {
+        progress.textContent = `Questão ${currentIndex + 1} de ${currentQuiz.length}`;
+      } else {
+        progress.textContent = "";
+      }
+    }
+
+    function iniciarQuiz() {
+      const tema = temaSelect.value;
+      let filtradas = questions;
+
+      // limpar estado anterior
+      wrongAnswers = [];
+      reviewList.innerHTML = "";
+      retryWrongBtn.style.display = "none";
+
+      if (tema !== "todos") {
+        filtradas = questions.filter(q => q.tema === tema);
+      }
+      filtradas = filtradas.sort(() => Math.random() - 0.5);
+
+      // Modo especial: só Inglês → usa todas as perguntas de Inglês
+      if (tema === "ingles") {
+        currentQuiz = filtradas;
+      } else {
+        currentQuiz = filtradas.slice(0, 10);
+      }
+
+      currentIndex = 0;
+      feedback.textContent = "";
+
+      if (currentQuiz.length === 0) {
+        questionText.textContent = "Ainda não há perguntas para esse tema.";
+        optionsContainer.innerHTML = "";
+        progress.textContent = "";
+        return;
+      }
+      mostrarPergunta();
+    }
+
+    function mostrarPergunta() {
+      answered = false;
+      const q = currentQuiz[currentIndex];
+      questionText.textContent = ">> " + q.texto;
+      optionsContainer.innerHTML = "";
+      feedback.innerHTML = "";
+      reviewList.innerHTML = "";
+
+      q.opcoes.forEach((op, i) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = String.fromCharCode(65 + i) + ") " + op;
+        btn.onclick = () => responder(i);
+        optionsContainer.appendChild(btn);
+      });
+      atualizarStatus();
+    }
+
+    function responder(indice) {
+      if (answered) return;
+      answered = true;
+      const q = currentQuiz[currentIndex];
+      const correta = q.correta;
+
+      if (indice === correta) {
+        score += 5;
+        let extra = q.explicacao || "";
+        if (q.tema === "ingles" && extra) {
+          extra = "<strong>Mini-ficha de revisão (Inglês):</strong><br>" + extra;
+        }
+        feedback.innerHTML =
+          '<span class="correct">Compilação sem erros! +5 linhas de código.</span><br>' +
+          extra;
+      } else {
+        // Regista pergunta errada para revisão
+        wrongAnswers.push(q);
+
+        let explicacaoTexto = q.explicacao || "";
+        if (q.tema === "ingles" && explicacaoTexto) {
+          explicacaoTexto = "<strong>Mini-ficha de revisão (Inglês):</strong><br>" + explicacaoTexto;
+        }
+
+        feedback.innerHTML =
+          '<span class="wrong">Erro de sintaxe...</span><br>' +
+          "Resposta certa: " +
+          String.fromCharCode(65 + correta) +
+          ") " + q.opcoes[correta] +
+          "<br>" +
+          explicacaoTexto;
+      }
+
+      atualizarStatus();
+
+      setTimeout(() => {
+        currentIndex++;
+        if (currentIndex < currentQuiz.length) {
+          mostrarPergunta();
+        } else {
+          terminarQuiz();
+        }
+      }, 2500);
+    }
+
+    function terminarQuiz() {
+      optionsContainer.innerHTML = "";
+      questionText.textContent =
+        "Quiz concluído! Linhas de código totais: " + score + ".";
+      feedback.innerHTML =
+        "Estado final: <strong>" + calcularNivel(score) + "</strong><br>" +
+        "Pode iniciar novo quiz ou repetir apenas as perguntas que errou.";
+
+      progress.textContent = "";
+
+      // Mostrar lista de revisão
+      if (wrongAnswers.length > 0) {
+        retryWrongBtn.style.display = "inline-block";
+        const itemsHtml = wrongAnswers.map((q, idx) => {
+          const correta = q.opcoes[q.correta];
+          return `
+            <div class="review-item">
+              <strong>${idx + 1}.</strong> ${q.texto}<br>
+              <em>Resposta correta:</em> ${correta}
+            </div>
+          `;
+        }).join("");
+        reviewList.innerHTML =
+          "<strong>Perguntas a rever:</strong><br>" + itemsHtml;
+      } else {
+        retryWrongBtn.style.display = "none";
+        reviewList.innerHTML = "<strong>Excelente!</strong> Não há perguntas erradas para rever.";
+      }
+    }
+
+    function repetirErradas() {
+      if (wrongAnswers.length === 0) return;
+      currentQuiz = [...wrongAnswers];
+      wrongAnswers = [];
+      currentIndex = 0;
+      feedback.innerHTML = "A repetir apenas as perguntas que estavam erradas...";
+      reviewList.innerHTML = "";
+      retryWrongBtn.style.display = "none";
+      setTimeout(() => {
+        mostrarPergunta();
+      }, 1500);
+    }
+
+    startBtn.addEventListener("click", iniciarQuiz);
+    retryWrongBtn.addEventListener("click", repetirErradas);
+    atualizarStatus();
+  </script>
+</body>
+</html>
